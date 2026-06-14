@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COFINANCE CI - Support Client</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; color: #333; display: flex; height: 100vh; }
+        .sidebar { width: 320px; background: #fff; border-right: 1px solid #e0e0e0; display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-header { padding: 20px; background: #1a237e; color: #fff; }
+        .sidebar-header h1 { font-size: 18px; margin-bottom: 4px; }
+        .sidebar-header p { font-size: 12px; opacity: 0.8; }
+        .user-info { padding: 12px 20px; background: #e8eaf6; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+        .user-info .role { background: #1a237e; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+        .new-convo-btn { margin: 12px 16px; padding: 10px; background: #1a237e; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        .new-convo-btn:hover { background: #283593; }
+        .conversation-list { flex: 1; overflow-y: auto; }
+        .conversation-item { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: background 0.2s; }
+        .conversation-item:hover { background: #f5f5f5; }
+        .conversation-item.active { background: #e8eaf6; border-left: 3px solid #1a237e; }
+        .conversation-item .subject { font-weight: 600; font-size: 14px; }
+        .conversation-item .preview { font-size: 12px; color: #666; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .conversation-item .status-badge { font-size: 11px; padding: 2px 6px; border-radius: 10px; display: inline-block; margin-top: 4px; }
+        .status-OPEN { background: #fff3e0; color: #e65100; }
+        .status-IN_PROGRESS { background: #e3f2fd; color: #1565c0; }
+        .status-CLOSED { background: #e8f5e9; color: #2e7d32; }
+        .main { flex: 1; display: flex; flex-direction: column; }
+        .chat-header { padding: 16px 24px; background: #fff; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
+        .chat-header h2 { font-size: 16px; }
+        .chat-header .status { font-size: 13px; color: #666; }
+        .chat-header .close-btn { padding: 6px 12px; background: #d32f2f; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .messages { flex: 1; overflow-y: auto; padding: 20px 24px; background: #f5f5f5; }
+        .message { margin-bottom: 16px; display: flex; flex-direction: column; }
+        .message.sent { align-items: flex-end; }
+        .message.received { align-items: flex-start; }
+        .message .bubble { max-width: 70%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.4; }
+        .message.sent .bubble { background: #1a237e; color: #fff; border-bottom-right-radius: 4px; }
+        .message.received .bubble { background: #fff; color: #333; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+        .message .meta { font-size: 11px; color: #999; margin-top: 4px; }
+        .typing-indicator { padding: 8px 24px; font-size: 13px; color: #666; font-style: italic; }
+        .input-area { padding: 16px 24px; background: #fff; border-top: 1px solid #e0e0e0; display: flex; gap: 12px; }
+        .input-area input { flex: 1; padding: 10px 14px; border: 1px solid #ddd; border-radius: 24px; font-size: 14px; outline: none; }
+        .input-area input:focus { border-color: #1a237e; }
+        .input-area button { padding: 10px 24px; background: #1a237e; color: #fff; border: none; border-radius: 24px; cursor: pointer; font-size: 14px; }
+        .input-area button:disabled { background: #9fa8da; cursor: not-allowed; }
+        .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #999; }
+        .empty-state h2 { margin-bottom: 8px; color: #666; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal { background: #fff; border-radius: 12px; padding: 24px; width: 400px; max-width: 90%; }
+        .modal h2 { margin-bottom: 16px; }
+        .modal input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; margin-bottom: 12px; }
+        .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .modal-actions button { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        .btn-primary { background: #1a237e; color: #fff; border: none; }
+        .btn-secondary { background: #e0e0e0; color: #333; border: none; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>COFINANCE CI</h1>
+            <p>Support Client</p>
+        </div>
+        <div class="user-info">
+            <span id="userDisplay">Connexion...</span>
+            <span class="role" id="roleDisplay">-</span>
+        </div>
+        <button class="new-convo-btn" id="newConvoBtn">+ Nouvelle conversation</button>
+        <div class="conversation-list" id="conversationList"></div>
+    </div>
+    <div class="main">
+        <div class="empty-state" id="emptyState">
+            <h2>Bienvenue sur le support COFINANCE CI</h2>
+            <p>Sélectionnez une conversation ou créez-en une nouvelle.</p>
+        </div>
+        <div id="chatView" class="hidden" style="display:none;flex-direction:column;height:100%;">
+            <div class="chat-header">
+                <div>
+                    <h2 id="chatSubject">Sujet</h2>
+                    <span class="status" id="chatStatus">Statut</span>
+                </div>
+                <button class="close-btn" id="closeConvoBtn">Fermer</button>
+            </div>
+            <div class="messages" id="messagesContainer"></div>
+            <div class="typing-indicator hidden" id="typingIndicator">L'agent écrit...</div>
+            <div class="input-area">
+                <input type="text" id="messageInput" placeholder="Votre message..." disabled>
+                <button id="sendBtn" disabled>Envoyer</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="newConvoModal">
+        <div class="modal">
+            <h2>Nouvelle conversation</h2>
+            <input type="text" id="convoSubject" placeholder="Sujet de votre demande..." maxlength="200">
+            <div class="modal-actions">
+                <button class="btn-secondary" id="cancelConvo">Annuler</button>
+                <button class="btn-primary" id="createConvo">Créer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let currentUser = null;
+        let currentConversationId = null;
+        let chatSocket = null;
+        let conversations = [];
+        let token = localStorage.getItem('access_token');
+
+        function getAuthHeaders() {
+            const t = localStorage.getItem('access_token');
+            return t ? { 'Authorization': `Bearer ${t}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+        }
+
+        async function apiFetch(url, opts = {}) {
+            const res = await fetch(API_BASE + url, { ...opts, headers: { ...getAuthHeaders(), ...opts.headers } });
+            if (res.status === 401) {
+                const refresh = localStorage.getItem('refresh_token');
+                if (refresh) {
+                    const r = await fetch(API_BASE + '/auth/refresh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh }) });
+                    if (r.ok) {
+                        const d = await r.json();
+                        localStorage.setItem('access_token', d.access);
+                        opts.headers = { ...getAuthHeaders(), ...opts.headers };
+                        const retry = await fetch(API_BASE + url, opts);
+                        return retry;
+                    }
+                }
+                window.location.reload();
+            }
+            return res;
+        }
+
+        async function loadProfile() {
+            const res = await apiFetch('/auth/profile/');
+            if (res.ok) {
+                currentUser = await res.json();
+                document.getElementById('userDisplay').textContent = `${currentUser.first_name || ''} ${currentUser.last_name || currentUser.username}`;
+                document.getElementById('roleDisplay').textContent = currentUser.role === 'CLIENT' ? 'Client' : currentUser.role === 'AGENT' ? 'Agent' : 'Admin';
+            }
+        }
+
+        async function loadConversations() {
+            const res = await apiFetch('/chat/conversations/');
+            if (!res.ok) return;
+            const data = await res.json();
+            conversations = data.results || data;
+            const list = document.getElementById('conversationList');
+            list.innerHTML = '';
+            conversations.forEach(c => {
+                const div = document.createElement('div');
+                div.className = 'conversation-item' + (c.id === currentConversationId ? ' active' : '');
+                div.innerHTML = `
+                    <div class="subject">${c.subject || 'Sans sujet'}</div>
+                    <div class="preview">${c.last_message ? c.last_message.content : 'Aucun message'}</div>
+                    <span class="status-badge status-${c.status}">${c.status === 'OPEN' ? 'Ouverte' : c.status === 'IN_PROGRESS' ? 'En cours' : 'Fermée'}</span>
+                    ${c.unread_count > 0 ? `<span style="background:#d32f2f;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;margin-left:6px;">${c.unread_count}</span>` : ''}
+                `;
+                div.onclick = () => openConversation(c.id);
+                list.appendChild(div);
+            });
+        }
+
+        async function openConversation(id) {
+            if (chatSocket) { chatSocket.close(); }
+            currentConversationId = id;
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('chatView').style.display = 'flex';
+            document.getElementById('messageInput').disabled = false;
+            document.getElementById('sendBtn').disabled = false;
+
+            const res = await apiFetch(`/chat/conversations/${id}/`);
+            if (!res.ok) return;
+            const c = await res.json();
+            document.getElementById('chatSubject').textContent = c.subject || 'Sans sujet';
+            document.getElementById('chatStatus').textContent = c.status === 'OPEN' ? 'Ouverte' : c.status === 'IN_PROGRESS' ? 'En cours' : 'Fermée';
+            document.getElementById('closeConvoBtn').style.display = c.status === 'CLOSED' ? 'none' : 'inline-block';
+            loadConversations();
+            loadMessages(id);
+            connectWebSocket(id);
+        }
+
+        async function loadMessages(conversationId) {
+            const res = await apiFetch(`/chat/messages/?conversation=${conversationId}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            const msgs = data.results || data;
+            const container = document.getElementById('messagesContainer');
+            container.innerHTML = '';
+            msgs.forEach(m => {
+                addMessageToUI(m);
+            });
+            container.scrollTop = container.scrollHeight;
+            apiFetch(`/chat/messages/${conversationId}/read/`, { method: 'POST' });
+        }
+
+        function addMessageToUI(m) {
+            const container = document.getElementById('messagesContainer');
+            const div = document.createElement('div');
+            const isSent = m.sender === currentUser.id;
+            div.className = `message ${isSent ? 'sent' : 'received'}`;
+            div.innerHTML = `
+                <div class="bubble">${m.content}</div>
+                <div class="meta">${m.sender_name} - ${new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
+            `;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function connectWebSocket(conversationId) {
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${wsProtocol}//${window.location.host}/ws/chat/${conversationId}/`;
+            chatSocket = new WebSocket(wsUrl);
+            chatSocket.onmessage = function(e) {
+                const data = JSON.parse(e.data);
+                if (data.type === 'chat_message') {
+                    addMessageToUI({
+                        id: data.id,
+                        sender: data.sender_id,
+                        sender_name: data.sender_name,
+                        content: data.content,
+                        created_at: data.created_at,
+                    });
+                    loadConversations();
+                } else if (data.type === 'typing') {
+                    const el = document.getElementById('typingIndicator');
+                    if (data.is_typing) { el.classList.remove('hidden'); }
+                    else { el.classList.add('hidden'); }
+                }
+            };
+            chatSocket.onclose = function() { };
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const content = input.value.trim();
+            if (!content || !chatSocket || chatSocket.readyState !== WebSocket.OPEN) return;
+            chatSocket.send(JSON.stringify({ message: content }));
+            input.value = '';
+        }
+
+        async function sendMessageHTTP(content) {
+            await apiFetch('/chat/messages/', {
+                method: 'POST',
+                body: JSON.stringify({ conversation: currentConversationId, content }),
+            });
+        }
+
+        document.getElementById('sendBtn').onclick = sendMessage;
+        document.getElementById('messageInput').onkeypress = function(e) {
+            if (e.key === 'Enter') sendMessage();
+        };
+
+        document.getElementById('newConvoBtn').onclick = function() {
+            document.getElementById('newConvoModal').classList.remove('hidden');
+        };
+        document.getElementById('cancelConvo').onclick = function() {
+            document.getElementById('newConvoModal').classList.add('hidden');
+            document.getElementById('convoSubject').value = '';
+        };
+        document.getElementById('createConvo').onclick = async function() {
+            const subject = document.getElementById('convoSubject').value.trim();
+            if (!subject) return;
+            const res = await apiFetch('/chat/conversations/', {
+                method: 'POST',
+                body: JSON.stringify({ subject }),
+            });
+            if (res.ok) {
+                const c = await res.json();
+                document.getElementById('newConvoModal').classList.add('hidden');
+                document.getElementById('convoSubject').value = '';
+                openConversation(c.id);
+            }
+        };
+
+        document.getElementById('closeConvoBtn').onclick = async function() {
+            if (!currentConversationId) return;
+            await apiFetch(`/chat/conversations/${currentConversationId}/close/`, { method: 'POST' });
+            openConversation(currentConversationId);
+        };
+
+        function showLoginForm() {
+            document.body.innerHTML = `
+                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#f0f2f5;width:100%;">
+                    <div style="background:#fff;padding:40px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1);width:360px;">
+                        <h1 style="color:#1a237e;margin-bottom:24px;font-size:24px;">COFINANCE CI</h1>
+                        <p style="margin-bottom:20px;color:#666;">Connectez-vous pour accéder au support client</p>
+                        <input id="loginUser" placeholder="Nom d'utilisateur" style="width:100%;padding:10px;margin-bottom:12px;border:1px solid #ddd;border-radius:6px;">
+                        <input id="loginPass" type="password" placeholder="Mot de passe" style="width:100%;padding:10px;margin-bottom:16px;border:1px solid #ddd;border-radius:6px;">
+                        <button id="loginBtn" style="width:100%;padding:12px;background:#1a237e;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:16px;">Se connecter</button>
+                        <p id="loginError" style="color:#d32f2f;margin-top:12px;font-size:13px;display:none;"></p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('loginBtn').onclick = async function() {
+                const username = document.getElementById('loginUser').value;
+                const password = document.getElementById('loginPass').value;
+                const res = await fetch(API_BASE + '/auth/login/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password }),
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem('access_token', data.access);
+                    localStorage.setItem('refresh_token', data.refresh);
+                    window.location.reload();
+                } else {
+                    document.getElementById('loginError').textContent = 'Identifiants incorrects.';
+                    document.getElementById('loginError').style.display = 'block';
+                }
+            };
+            document.getElementById('loginPass').onkeypress = function(e) {
+                if (e.key === 'Enter') document.getElementById('loginBtn').click();
+            };
+        }
+
+        async function init() {
+            if (!token) { showLoginForm(); return; }
+            await loadProfile();
+            if (!currentUser) { showLoginForm(); return; }
+            loadConversations();
+            setInterval(loadConversations, 10000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
