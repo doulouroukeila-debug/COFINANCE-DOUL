@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -31,6 +32,7 @@ class NotificationListView(generics.ListAPIView):
 
 
 class MarkAsReadView(APIView):
+    @extend_schema(responses=NotificationSerializer)
     def post(self, request, pk=None):
         if pk:
             notification = Notification.objects.get(id=pk, recipient=request.user)
@@ -42,6 +44,7 @@ class MarkAsReadView(APIView):
 
 
 class UnreadCountView(APIView):
+    @extend_schema(responses={200: {"type": "object", "properties": {"unread_count": {"type": "integer"}}}})
     def get(self, request):
         count = Notification.objects.filter(recipient=request.user, is_read=False).count()
         return Response({"unread_count": count})

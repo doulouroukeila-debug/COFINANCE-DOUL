@@ -73,7 +73,8 @@ class ConversationListSerializer(serializers.ModelSerializer):
 class ConversationCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Conversation
-        fields = ["subject"]
+        fields = ["id", "subject"]
+        read_only_fields = ["id"]
 
     def create(self, validated_data):
         validated_data["client"] = self.context["request"].user

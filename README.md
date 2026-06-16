@@ -55,9 +55,20 @@ Une fois le serveur lancé :
 - Interface Redoc : http://localhost:8000/api/redoc/
 - Schéma OpenAPI : http://localhost:8000/api/schema/
 
+## Interface Web
+
+La plateforme est accessible via une interface web unique à l'URL :
+
+**http://localhost:8000/**
+
+Fonctionnalités disponibles selon le rôle :
+- **Client** : Soumettre des crédits, voir ses remboursements, souscrire une assurance, notifications
+- **Agent** : Traiter les demandes de crédit, enregistrer des paiements, tableau de bord
+- **Admin** : Accès complet + tableau de bord avec KPIs
+
 ## Chat en temps réel
 
-Le chat est accessible à l'URL : http://localhost:8000/api/chat/support/
+Le chat est accessible directement depuis l'interface web ou à l'URL : http://localhost:8000/api/chat/support/
 
 Pour tester le chat en temps réel :
 1. Ouvrir un onglet connecté en tant que **client**
@@ -78,6 +89,7 @@ cofinance/
 ├── dashboard/      # Tableau de bord administrateur
 ├── templates/      # Templates HTML
 ├── static/         # Fichiers statiques
+├── core/           # Point d'entrée de l'interface web
 └── cofinance/      # Configuration Django (settings, urls, asgi)
 ```
 
@@ -124,6 +136,7 @@ DB_PORT=5432
 - `GET /api/repayments/payments/` — Liste des paiements
 - `POST /api/repayments/payments/` — Enregistrer un paiement
 - `GET /api/repayments/history/` — Historique client
+- `GET /api/repayments/schedules/` — Échéanciers de l'utilisateur
 
 ### Assurance
 - `GET /api/insurance/products/` — Catalogue des produits
@@ -143,7 +156,7 @@ DB_PORT=5432
 - `GET /api/chat/messages/?conversation={id}` — Messages d'une conversation
 - `POST /api/chat/messages/` — Envoyer un message
 
-### Dashboard (admin uniquement)
+### Dashboard (agents et admins)
 - `GET /api/dashboard/?days=30&agent=X&region=Abidjan` — KPIs agrégés
 
 ## Licence

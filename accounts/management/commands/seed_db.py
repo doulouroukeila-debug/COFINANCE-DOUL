@@ -10,6 +10,7 @@ from credits.models import CreditRequest, RepaymentSchedule
 from repayments.models import Payment
 from insurance.models import InsuranceProduct, Subscription
 from chat.models import Conversation, Message
+from notifications.models import Notification
 
 User = get_user_model()
 
@@ -24,6 +25,7 @@ class Command(BaseCommand):
             self._create_credit_requests()
             self._create_subscriptions()
             self._create_conversations()
+            self._create_notifications()
         self.stdout.write(self.style.SUCCESS("Données de démonstration créées avec succès."))
 
     def _create_users(self):
@@ -191,3 +193,62 @@ class Command(BaseCommand):
                 Message.objects.create(conversation=convo, sender=client, content="Merci pour votre aide.")
                 Message.objects.create(conversation=convo, sender=self.agent, content="Avec plaisir ! N'hésitez pas à nous recontacter.")
         self.stdout.write("Conversations de démonstration créées.")
+
+    def _create_notifications(self):
+        if Notification.objects.exists():
+            return
+        notifications = []
+        clients = User.objects.filter(role="CLIENT")
+        for client in clients:
+            credits = CreditRequest.objects.filter(client=client)
+            for cr in credits:
+                if cr.status == CreditRequest.Status.APPROVED:
+                    notifications.append(Notification(
+                        recipient=client,
+                        title="Crédit approuvé",
+                        message=f"Votre demande de crédit #{cr.id} de {cr.amount} FCFA a été approuvée.",
+                        type="CREDIT_UPDATE",
+                    ))
+                elif cr.status == CreditRequest.Status.DISBURSED:
+                    notifications.append(Notification(
+                        recipient=client,
+                        title="Crédit décaissé",
+                        message=f"Votre crédit #{cr.id} de {cr.amount} FCFA a été décaissé.",
+                        type="CREDIT_UPDATE",
+                    ))
+                elif cr.status == CreditRequest.Status.UNDER_REVIEW:
+                    notifications.append(Notification(
+                        recipient=client,
+                        title="Crédit en analyse",
+                        message=f"Votre demande #{cr.id} est en cours d'analyse par un agent.",
+                        type="CREDIT_UPDATE",
+                    ))
+            subs = Subscription.objects.filter(client=client)
+            for sub in subs:
+                notifications.append(Notification(
+                    recipient=client,
+                    title="Souscription confirmée",
+                    message=f"Votre souscription {sub.product.name} est active jusqu'au {sub.end_date}.",
+                    type="SUBSCRIPTION",
+                ))
+            convos = Conversation.objects.filter(client=client)
+            for convo in convos:
+                if convo.status != Conversation.Status.CLOSED:
+                    notifications.append(Notification(
+                        recipient=client,
+                        title="Message non lu",
+                        message=f"Vous avez des messages dans la conversation \"{convo.subject}\".",
+                        type="MESSAGE",
+                    ))
+        agents = User.objects.filter(role="AGENT")
+        for agent in agents:
+            unassigned = CreditRequest.objects.filter(agent__isnull=True, status=CreditRequest.Status.SUBMITTED)
+            if unassigned.exists():
+                notifications.append(Notification(
+                    recipient=agent,
+                    title="Nouvelles demandes en attente",
+                    message=f"{unassigned.count()} demande(s) de crédit en attente d'assignation.",
+                    type="SYSTEM",
+                ))
+        Notification.objects.bulk_create(notifications)
+        self.stdout.write(f"{len(notifications)} notifications créées.")

@@ -2,6 +2,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 
 from accounts.permissions import IsClient, IsAdmin, IsAgentOrAdmin
+from notifications.models import Notification
 from .models import InsuranceProduct, Subscription
 from .serializers import (
     InsuranceProductSerializer,
@@ -42,7 +43,13 @@ class SubscriptionListCreateView(generics.ListCreateAPIView):
         return qs
 
     def perform_create(self, serializer):
-        serializer.save(client=self.request.user)
+        sub = serializer.save(client=self.request.user)
+        Notification.objects.create(
+            recipient=self.request.user,
+            title="Souscription confirmée",
+            message=f"Votre souscription {sub.product.name} est active. Couverture jusqu'au {sub.end_date}.",
+            type="SUBSCRIPTION",
+        )
 
 
 class SubscriptionDetailView(generics.RetrieveAPIView):

@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import status, generics, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -47,6 +48,7 @@ class ListUsersView(generics.ListAPIView):
 
 
 class ChangePasswordView(APIView):
+    @extend_schema(request=ChangePasswordSerializer, responses={200: {"type": "object", "properties": {"detail": {"type": "string"}}}})
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

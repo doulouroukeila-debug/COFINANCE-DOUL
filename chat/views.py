@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -40,6 +41,7 @@ class ConversationDetailView(generics.RetrieveAPIView):
 
 
 class ConversationAssignView(APIView):
+    @extend_schema(request=ConversationAssignSerializer, responses=ConversationListSerializer)
     def post(self, request, pk):
         conversation = Conversation.objects.get(pk=pk)
         serializer = ConversationAssignSerializer(data=request.data)
@@ -68,6 +70,7 @@ class ConversationAssignView(APIView):
 
 
 class ConversationCloseView(APIView):
+    @extend_schema(responses=ConversationListSerializer)
     def post(self, request, pk):
         conversation = Conversation.objects.get(pk=pk)
         conversation.status = Conversation.Status.CLOSED
@@ -102,6 +105,7 @@ class MessageListCreateView(generics.ListCreateAPIView):
 
 
 class MarkMessagesReadView(APIView):
+    @extend_schema(responses={200: {"type": "object", "properties": {"detail": {"type": "string"}}}})
     def post(self, request, conversation_id):
         Message.objects.filter(
             conversation_id=conversation_id,

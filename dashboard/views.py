@@ -2,9 +2,10 @@ from datetime import date, timedelta
 
 from django.db.models import Count, Sum, Q
 from django.db.models.functions import TruncDate
+from drf_spectacular.utils import extend_schema
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAdminUser
+from accounts.permissions import IsAgentOrAdmin
 
 from credits.models import CreditRequest
 from repayments.models import Payment
@@ -13,8 +14,9 @@ from chat.models import Conversation
 
 
 class AdminDashboardView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAgentOrAdmin]
 
+    @extend_schema(responses={200: {"type": "object"}})
     def get(self, request):
         days = int(request.query_params.get("days", 30))
         since = date.today() - timedelta(days=days)

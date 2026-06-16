@@ -36,6 +36,7 @@ class SubscriptionCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Subscription
         fields = ["product", "start_date"]
+        extra_kwargs = {"start_date": {"required": False}}
 
     def create(self, validated_data):
         validated_data["client"] = self.context["request"].user

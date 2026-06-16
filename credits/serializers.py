@@ -40,8 +40,9 @@ class CreditRequestCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = CreditRequest
         fields = [
-            "amount", "purpose", "duration_months", "monthly_income", "documents",
+            "id", "amount", "purpose", "duration_months", "monthly_income", "documents", "eligibility_score",
         ]
+        read_only_fields = ["id", "eligibility_score"]
 
     def create(self, validated_data):
         validated_data["client"] = self.context["request"].user

@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status, generics, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -20,6 +21,10 @@ from .serializers import (
 )
 
 
+@extend_schema_view(
+    retrieve=extend_schema(responses=CreditRequestDetailSerializer),
+    update_status=extend_schema(request=CreditRequestStatusSerializer, responses=CreditRequestDetailSerializer),
+)
 class CreditRequestViewSet(ModelViewSet):
     def get_serializer_class(self):
         if self.action == "create":
@@ -41,7 +46,13 @@ class CreditRequestViewSet(ModelViewSet):
         return qs
 
     def perform_create(self, serializer):
-        serializer.save(client=self.request.user)
+        credit = serializer.save(client=self.request.user)
+        Notification.objects.create(
+            recipient=self.request.user,
+            title="Demande de cr\u00e9dit soumise",
+            message=f"Votre demande de cr\u00e9dit #{credit.id} de {credit.amount} FCFA a \u00e9t\u00e9 soumise avec succ\u00e8s.",
+            type="CREDIT_UPDATE",
+        )
 
     @action(detail=True, methods=["post"])
     def update_status(self, request, pk=None):

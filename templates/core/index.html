@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COFINANCE CI - Plateforme Digitale</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; color: #333; display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 250px; background: #1a237e; color: #fff; display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-header h1 { font-size: 18px; }
+        .sidebar-header p { font-size: 12px; opacity: 0.7; }
+        .sidebar-user { padding: 12px 16px; background: rgba(255,255,255,0.05); font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+        .sidebar-user .role { background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+        .sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+        .sidebar-nav .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; cursor: pointer; transition: background 0.2s; font-size: 14px; color: rgba(255,255,255,0.8); border: none; background: none; width: 100%; text-align: left; }
+        .sidebar-nav .nav-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
+        .sidebar-nav .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; border-left: 3px solid #fff; }
+        .sidebar-nav .nav-item .icon { font-size: 18px; width: 24px; text-align: center; }
+        .sidebar-nav .nav-item .badge { margin-left: auto; background: #d32f2f; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 11px; }
+        .sidebar-footer { padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-footer button { background: rgba(255,255,255,0.1); color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; width: 100%; }
+        .sidebar-footer button:hover { background: rgba(255,255,255,0.2); }
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .main-header { padding: 16px 24px; background: #fff; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
+        .main-header h2 { font-size: 18px; }
+        .main-header .actions { display: flex; gap: 8px; }
+        .content { flex: 1; overflow-y: auto; padding: 24px; }
+        .card { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+        .card h3 { font-size: 16px; margin-bottom: 12px; color: #1a237e; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); text-align: center; }
+        .stat-card .value { font-size: 28px; font-weight: 700; color: #1a237e; }
+        .stat-card .label { font-size: 13px; color: #666; margin-top: 4px; }
+        .stat-card .sub { font-size: 12px; color: #999; margin-top: 2px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+        th { background: #f5f5f5; color: #666; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+        tr:hover { background: #fafafa; }
+        .btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background: #1a237e; color: #fff; }
+        .btn-primary:hover { background: #283593; }
+        .btn-success { background: #2e7d32; color: #fff; }
+        .btn-success:hover { background: #388e3c; }
+        .btn-danger { background: #d32f2f; color: #fff; }
+        .btn-danger:hover { background: #c62828; }
+        .btn-warning { background: #f57f17; color: #fff; }
+        .btn-warning:hover { background: #e65100; }
+        .btn-outline { background: transparent; color: #1a237e; border: 1px solid #1a237e; }
+        .btn-outline:hover { background: #e8eaf6; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+        .badge-SUBMITTED { background: #fff3e0; color: #e65100; }
+        .badge-UNDER_REVIEW { background: #e3f2fd; color: #1565c0; }
+        .badge-APPROVED { background: #e8f5e9; color: #2e7d32; }
+        .badge-DISBURSED { background: #f3e5f5; color: #6a1b9a; }
+        .badge-REJECTED { background: #ffebee; color: #c62828; }
+        .badge-OPEN { background: #fff3e0; color: #e65100; }
+        .badge-IN_PROGRESS { background: #e3f2fd; color: #1565c0; }
+        .badge-CLOSED { background: #e8f5e9; color: #2e7d32; }
+        .badge-PAID { background: #e8f5e9; color: #2e7d32; }
+        .badge-PENDING { background: #fff3e0; color: #e65100; }
+        .badge-OVERDUE { background: #ffebee; color: #c62828; }
+        .badge-ACTIVE { background: #e8f5e9; color: #2e7d32; }
+        .badge-EXPIRED { background: #ffebee; color: #c62828; }
+        .badge-info { background: #e3f2fd; color: #1565c0; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; outline: none; }
+        input:focus, select:focus, textarea:focus { border-color: #1a237e; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; color: #555; }
+        .form-group { margin-bottom: 16px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .hidden { display: none !important; }
+        .empty-state { padding: 40px; text-align: center; color: #999; font-size: 14px; }
+        .loading { padding: 40px; text-align: center; color: #999; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal { background: #fff; border-radius: 12px; padding: 24px; width: 500px; max-width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal h2 { margin-bottom: 16px; font-size: 18px; color: #1a237e; }
+        .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+        .toast { position: fixed; bottom: 24px; right: 24px; background: #333; color: #fff; padding: 12px 24px; border-radius: 8px; font-size: 14px; z-index: 2000; animation: fadeIn 0.3s; }
+        .toast.success { background: #2e7d32; }
+        .toast.error { background: #c62828; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .detail-item { padding: 8px 0; }
+        .detail-item .label { font-size: 12px; color: #999; }
+        .detail-item .value { font-size: 14px; font-weight: 600; }
+        .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+        .tab { padding: 10px 20px; cursor: pointer; font-size: 14px; color: #666; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+        .tab:hover { color: #1a237e; }
+        .tab.active { color: #1a237e; border-bottom-color: #1a237e; font-weight: 600; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .table-container { overflow-x: auto; }
+        .filter-bar { display: flex; gap: 12px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; }
+        .filter-bar input, .filter-bar select { width: auto; min-width: 150px; }
+        @media (max-width: 768px) { .sidebar { width: 60px; } .sidebar .nav-text, .sidebar-header p, .sidebar-user .role, .sidebar-user #userName { display: none; } .sidebar-header h1 { font-size: 14px; } }
+    </style>
+</head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h1>COFINANCE CI</h1>
+            <p>Plateforme Digitale</p>
+        </div>
+        <div class="sidebar-user">
+            <span id="userName">Connexion...</span>
+            <span class="role" id="userRole">-</span>
+        </div>
+        <nav class="sidebar-nav" id="nav">
+            <button class="nav-item active" data-page="dashboard"><span class="icon">&#9632;</span><span class="nav-text">Tableau de bord</span></button>
+            <button class="nav-item" data-page="credits"><span class="icon">&#8364;</span><span class="nav-text">Crédits</span></button>
+            <button class="nav-item" data-page="repayments"><span class="icon">&#8635;</span><span class="nav-text">Remboursements</span></button>
+            <button class="nav-item" data-page="insurance"><span class="icon">&#9724;</span><span class="nav-text">Assurance</span></button>
+            <button class="nav-item" data-page="notifications"><span class="icon">&#9881;</span><span class="nav-text">Notifications</span><span class="badge hidden" id="notifBadge">0</span></button>
+            <button class="nav-item" data-page="profile"><span class="icon">&#9787;</span><span class="nav-text">Mon profil</span></button>
+            <button class="nav-item" onclick="window.open('/api/chat/support/','_blank')"><span class="icon">&#9993;</span><span class="nav-text">Support chat</span></button>
+        </nav>
+        <div class="sidebar-footer">
+            <button onclick="logout()">Déconnexion</button>
+        </div>
+    </div>
+    <div class="main">
+        <div class="main-header">
+            <h2 id="pageTitle">Tableau de bord</h2>
+            <div class="actions" id="pageActions"></div>
+        </div>
+        <div class="content" id="content">
+            <div class="loading">Chargement...</div>
+        </div>
+    </div>
+    <div class="modal-overlay hidden" id="modalOverlay"><div class="modal" id="modalContent"></div></div>
+
+    <script>
+        var API = '/api';
+        var user = null;
+
+        function t() { return localStorage.getItem('access_token'); }
+        function rt() { return localStorage.getItem('refresh_token'); }
+
+        function hdrs(extra) {
+            var h = { 'Content-Type': 'application/json' };
+            if (t()) h['Authorization'] = 'Bearer ' + t();
+            return Object.assign(h, extra || {});
+        }
+
+        async function api(url, opts) {
+            opts = opts || {};
+            opts.headers = hdrs(opts.headers);
+            var res = await fetch(API + url, opts);
+            if (res.status === 401 && rt()) {
+                var r = await fetch(API + '/auth/refresh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh: rt() }) });
+                if (r.ok) { var d = await r.json(); localStorage.setItem('access_token', d.access); opts.headers = hdrs(opts.headers); res = await fetch(API + url, opts); }
+                else { localStorage.clear(); window.location.reload(); }
+            }
+            return res;
+        }
+
+        function showToast(msg, type) { type = type || 'success'; var el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = msg; document.body.appendChild(el); setTimeout(function() { el.remove(); }, 3000); }
+
+        function showModal(html) { document.getElementById('modalContent').innerHTML = html; document.getElementById('modalOverlay').classList.remove('hidden'); }
+        function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+        document.getElementById('modalOverlay').onclick = function(e) { if (e.target === this) closeModal(); };
+
+        function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+        function getStatusLabel(status) {
+            var m = { SUBMITTED: 'Soumise', UNDER_REVIEW: 'En analyse', APPROVED: 'Approuvée', DISBURSED: 'Décaissée', REJECTED: 'Rejetée', OPEN: 'Ouverte', IN_PROGRESS: 'En cours', CLOSED: 'Fermée', PAID: 'Payée', PENDING: 'En attente', OVERDUE: 'En retard', ACTIVE: 'Active', EXPIRED: 'Expirée', CLIENT: 'Client', AGENT: 'Agent', ADMIN: 'Administrateur' };
+            return m[status] || status;
+        }
+
+        function formatDate(d) { if (!d) return '-'; return new Date(d).toLocaleDateString('fr-FR'); }
+        function formatCurrency(v) { return parseFloat(v).toLocaleString('fr-FR') + ' FCFA'; }
+
+        function navigate(page) {
+            document.querySelectorAll('.nav-item[data-page]').forEach(function(el) { el.classList.toggle('active', el.dataset.page === page); });
+            renderPage(page);
+        }
+
+        document.querySelectorAll('.nav-item[data-page]').forEach(function(el) {
+            el.onclick = function() { navigate(this.dataset.page); };
+        });
+
+        function renderPage(page) {
+            var titles = { dashboard: 'Tableau de bord', credits: 'Gestion des crédits', repayments: 'Remboursements', insurance: 'Assurance mobile', notifications: 'Notifications', profile: 'Mon profil' };
+            document.getElementById('pageTitle').textContent = titles[page] || page;
+            document.getElementById('pageActions').innerHTML = '';
+            var fns = { dashboard: renderDashboard, credits: renderCredits, repayments: renderRepayments, insurance: renderInsurance, notifications: renderNotifications, profile: renderProfile };
+            if (fns[page]) fns[page]();
+        }
+
+        async function loadUser() {
+            var res = await api('/auth/profile/');
+            if (!res.ok) { showLogin(); return; }
+            user = await res.json();
+            document.getElementById('userName').textContent = (user.first_name || '') + ' ' + (user.last_name || user.username);
+            document.getElementById('userRole').textContent = getStatusLabel(user.role);
+            var isAgent = (user.role === 'AGENT' || user.role === 'ADMIN');
+            document.querySelectorAll('.nav-item[data-page]').forEach(function(el) {
+                if (el.dataset.page === 'dashboard') el.style.display = (isAgent ? '' : 'none');
+            });
+            navigate('dashboard');
+            loadNotifCount();
+            setInterval(loadNotifCount, 10000);
+        }
+
+        async function loadNotifCount() {
+            var res = await api('/notifications/');
+            if (!res.ok) return;
+            var data = await res.json();
+            var list = data.results || data.notifications || data;
+            var unread = data.unread_count || 0;
+            if (!unread) { for (var i = 0; i < (list.length || 0); i++) { if (!list[i].is_read) unread++; } }
+            var badge = document.getElementById('notifBadge');
+            if (unread > 0) { badge.textContent = unread; badge.classList.remove('hidden'); } else { badge.classList.add('hidden'); }
+        }
+
+        function showLogin() {
+            document.body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#f0f2f5;width:100%;">'
+                + '<div style="background:#fff;padding:40px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1);width:400px;">'
+                + '<h1 style="color:#1a237e;margin-bottom:8px;font-size:24px;">COFINANCE CI</h1>'
+                + '<p style="margin-bottom:24px;color:#666;">Plateforme digitale de gestion</p>'
+                + '<div class="form-group"><label>Nom d\'utilisateur</label><input id="loginUser" placeholder="fatou, agent1, admin..."></div>'
+                + '<div class="form-group"><label>Mot de passe</label><input id="loginPass" type="password" placeholder="client123, agent123, admin123"></div>'
+                + '<button class="btn btn-primary" id="loginBtn" style="width:100%;padding:12px;font-size:16px;">Se connecter</button>'
+                + '<p style="margin-top:16px;font-size:12px;color:#999;">Comptes demo: fatou/client123 (client) | agent1/agent123 (agent) | admin/admin123 (admin)</p>'
+                + '<p id="loginError" style="color:#d32f2f;margin-top:8px;font-size:13px;display:none;"></p>'
+                + '</div></div>';
+            document.getElementById('loginBtn').onclick = async function() {
+                var u = document.getElementById('loginUser').value, p = document.getElementById('loginPass').value;
+                var res = await fetch(API + '/auth/login/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password: p }) });
+                if (res.ok) { var d = await res.json(); localStorage.setItem('access_token', d.access); localStorage.setItem('refresh_token', d.refresh); window.location.reload(); }
+                else { document.getElementById('loginError').textContent = 'Identifiants incorrects'; document.getElementById('loginError').style.display = 'block'; }
+            };
+            document.getElementById('loginPass').onkeypress = function(e) { if (e.key === 'Enter') document.getElementById('loginBtn').click(); };
+        }
+
+        function logout() { localStorage.clear(); window.location.reload(); }
+
+        /* ===== DASHBOARD ===== */
+        async function renderDashboard() {
+            var html = '<div class="loading">Chargement du tableau de bord...</div>';
+            document.getElementById('content').innerHTML = html;
+            var res = await api('/dashboard/');
+            if (!res.ok) { document.getElementById('content').innerHTML = '<div class="empty-state">Accès réservé aux administrateurs et agents.</div>'; return; }
+            var d = await res.json();
+            html = '<div class="stats-grid">'
+                + '<div class="stat-card"><div class="value">' + d.credits.total + '</div><div class="label">Demandes de crédit</div><div class="sub">' + formatCurrency(d.credits.total_amount_requested) + ' demandés</div></div>'
+                + '<div class="stat-card"><div class="value">' + formatCurrency(d.recovery.total_collected) + '</div><div class="label">Remboursements collectés</div><div class="sub">' + d.recovery.total_payments + ' paiements</div></div>'
+                + '<div class="stat-card"><div class="value">' + d.recovery.recovery_rate + '%</div><div class="label">Taux de recouvrement</div></div>'
+                + '<div class="stat-card"><div class="value">' + d.insurance.active_subscriptions + '</div><div class="label">Assurances actives</div><div class="sub">' + d.insurance.total_subscriptions + ' souscriptions</div></div>'
+                + '<div class="stat-card"><div class="value">' + d.support.open_conversations + '</div><div class="label">Conversations ouvertes</div><div class="sub">' + d.support.total_conversations + ' total</div></div>'
+                + '</div>';
+            html += '<div class="card"><h3>Demandes par statut</h3><div class="table-container"><table><tr><th>Statut</th><th>Nombre</th></tr>';
+            for (var i = 0; i < d.credits.by_status.length; i++) {
+                var s = d.credits.by_status[i];
+                html += '<tr><td><span class="badge badge-' + s.status + '">' + getStatusLabel(s.status) + '</span></td><td>' + s.count + '</td></tr>';
+            }
+            html += '</table></div></div>';
+            html += '<div class="card"><h3>Conversations par statut</h3><div class="table-container"><table><tr><th>Statut</th><th>Nombre</th></tr>';
+            for (var i = 0; i < d.support.by_status.length; i++) {
+                var s = d.support.by_status[i];
+                html += '<tr><td><span class="badge badge-' + s.status + '">' + getStatusLabel(s.status) + '</span></td><td>' + s.count + '</td></tr>';
+            }
+            html += '</table></div></div>';
+            document.getElementById('content').innerHTML = html;
+        }
+
+        /* ===== CREDITS ===== */
+        async function renderCredits() {
+            document.getElementById('content').innerHTML = '<div class="loading">Chargement...</div>';
+            var isClient = (user.role === 'CLIENT');
+            if (isClient) {
+                document.getElementById('pageActions').innerHTML = '<button class="btn btn-primary" onclick="showCreditForm()">+ Nouvelle demande</button>';
+            }
+            var res = await api('/credits/requests/');
+            if (!res.ok) { document.getElementById('content').innerHTML = '<div class="empty-state">Erreur de chargement</div>'; return; }
+            var data = await res.json();
+            var list = data.results || data;
+            if (!list || list.length === 0) { document.getElementById('content').innerHTML = '<div class="empty-state">Aucune demande de crédit</div>'; return; }
+            var html = '<div class="filter-bar"><select id="statusFilter" onchange="filterCredits()"><option value="">Tous les statuts</option><option value="SUBMITTED">Soumise</option><option value="UNDER_REVIEW">En analyse</option><option value="APPROVED">Approuvée</option><option value="DISBURSED">Décaissée</option><option value="REJECTED">Rejetée</option></select></div>';
+            html += '<div class="table-container"><table><tr><th>ID</th><th>Client</th><th>Montant</th><th>Durée</th><th>Score</th><th>Statut</th><th>Date</th><th>Actions</th></tr>';
+            for (var i = 0; i < list.length; i++) {
+                var c = list[i];
+                html += '<tr><td>#' + c.id + '</td><td>' + esc(c.client_name) + '</td><td>' + formatCurrency(c.amount) + '</td><td>' + c.duration_months + ' mois</td><td>' + (c.eligibility_score || '-') + '/100</td>'
+                    + '<td><span class="badge badge-' + c.status + '">' + getStatusLabel(c.status) + '</span></td><td>' + formatDate(c.created_at) + '</td>'
+                    + '<td><button class="btn btn-sm btn-outline" onclick="viewCredit(' + c.id + ')">Détails</button>'
+                    + (!isClient ? ' <button class="btn btn-sm btn-warning" onclick="showCreditStatusForm(' + c.id + ')">Statut</button>' : '')
+                    + '</td></tr>';
+            }
+            html += '</table></div>';
+            document.getElementById('content').innerHTML = html;
+        }
+
+        async function filterCredits() {
+            var status = document.getElementById('statusFilter').value;
+            var url = '/credits/requests/';
+            if (status) url += '?status=' + status;
+            var res = await api(url);
+            if (!res.ok) return;
+            var data = await res.json();
+            var list = data.results || data;
+            var html = '<div class="table-container"><table><tr><th>ID</th><th>Client</th><th>Montant</th><th>Durée</th><th>Score</th><th>Statut</th><th>Date</th><th>Actions</th></tr>';
+            for (var i = 0; i < list.length; i++) {
+                var c = list[i];
+                html += '<tr><td>#' + c.id + '</td><td>' + esc(c.client_name) + '</td><td>' + formatCurrency(c.amount) + '</td><td>' + c.duration_months + ' mois</td><td>' + (c.eligibility_score || '-') + '/100</td>'
+                    + '<td><span class="badge badge-' + c.status + '">' + getStatusLabel(c.status) + '</span></td><td>' + formatDate(c.created_at) + '</td>'
+                    + '<td><button class="btn btn-sm btn-outline" onclick="viewCredit(' + c.id + ')">Détails</button>'
+                    + (user.role !== 'CLIENT' ? ' <button class="btn btn-sm btn-warning" onclick="showCreditStatusForm(' + c.id + ')">Statut</button>' : '')
+                    + '</td></tr>';
+            }
+            html += '</table></div>';
+            var container = document.querySelector('#content .table-container');
+            if (container) container.outerHTML = html; else document.getElementById('content').innerHTML = '<div class="filter-bar">...</div>' + html;
+        }
+
+        function showCreditForm() {
+            showModal('<h2>Nouvelle demande de crédit</h2>'
+                + '<div class="form-group"><label>Montant (FCFA)</label><input type="number" id="f_amount" value="100000" min="10000"></div>'
+                + '<div class="form-group"><label>Objet du crédit</label><textarea id="f_purpose" rows="3">Achat matériel</textarea></div>'
+                + '<div class="form-row"><div class="form-group"><label>Durée (mois)</label><select id="f_duration"><option value="3">3 mois</option><option value="6">6 mois</option><option value="12" selected>12 mois</option><option value="18">18 mois</option><option value="24">24 mois</option></select></div>'
+                + '<div class="form-group"><label>Revenu mensuel (FCFA)</label><input type="number" id="f_income" value="80000"></div></div>'
+                + '<div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="submitCredit()">Soumettre</button></div>');
+        }
+
+        async function submitCredit() {
+            var data = { amount: document.getElementById('f_amount').value, purpose: document.getElementById('f_purpose').value, duration_months: parseInt(document.getElementById('f_duration').value), monthly_income: document.getElementById('f_income').value };
+            var res = await api('/credits/requests/', { method: 'POST', body: JSON.stringify(data) });
+            if (res.ok) { closeModal(); showToast('Demande soumise avec succès !'); renderCredits(); }
+            else { var err = await res.json(); showToast(Object.values(err).join(', '), 'error'); }
+        }
+
+        async function viewCredit(id) {
+            var res = await api('/credits/requests/' + id + '/');
+            if (!res.ok) return;
+            var c = await res.json();
+            var html = '<h2>Crédit #' + c.id + '</h2>'
+                + '<div class="card"><div class="detail-grid">'
+                + '<div class="detail-item"><div class="label">Client</div><div class="value">' + esc(c.client_name || c.client) + '</div></div>'
+                + '<div class="detail-item"><div class="label">Montant</div><div class="value">' + formatCurrency(c.amount) + '</div></div>'
+                + '<div class="detail-item"><div class="label">Durée</div><div class="value">' + c.duration_months + ' mois</div></div>'
+                + '<div class="detail-item"><div class="label">Statut</div><div class="value"><span class="badge badge-' + c.status + '">' + getStatusLabel(c.status) + '</span></div></div>'
+                + '<div class="detail-item"><div class="label">Score d\'éligibilité</div><div class="value">' + (c.eligibility_score || '-') + '/100</div></div>'
+                + '<div class="detail-item"><div class="label">Revenu mensuel</div><div class="value">' + formatCurrency(c.monthly_income) + '</div></div>'
+                + '<div class="detail-item"><div class="label">Objet</div><div class="value">' + esc(c.purpose) + '</div></div>'
+                + '<div class="detail-item"><div class="label">Créé le</div><div class="value">' + formatDate(c.created_at) + '</div></div>'
+                + '</div></div>';
+            if (c.schedules && c.schedules.length > 0) {
+                html += '<div class="card"><h3>Échéancier de remboursement</h3><div class="table-container"><table><tr><th>#</th><th>Date</th><th>Principal</th><th>Intérêts</th><th>Total</th><th>Statut</th></tr>';
+                for (var i = 0; i < c.schedules.length; i++) {
+                    var s = c.schedules[i];
+                    html += '<tr><td>' + s.installment_number + '</td><td>' + formatDate(s.due_date) + '</td><td>' + formatCurrency(s.principal_amount) + '</td><td>' + formatCurrency(s.interest_amount) + '</td><td>' + formatCurrency(s.total_amount) + '</td>'
+                        + '<td><span class="badge badge-' + (s.is_paid ? 'PAID' : 'PENDING') + '">' + (s.is_paid ? 'Payée' : 'En attente') + '</span></td></tr>';
+                }
+                html += '</table></div></div>';
+            }
+            if (c.documents && c.documents.length > 0) {
+                html += '<div class="card"><h3>Pièces jointes</h3><ul>';
+                for (var i = 0; i < c.documents.length; i++) { html += '<li>' + esc(c.documents[i]) + '</li>'; }
+                html += '</ul></div>';
+            }
+            html += '<div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Fermer</button></div>';
+            showModal(html);
+        }
+
+        function showCreditStatusForm(id) {
+            showModal('<h2>Mettre à jour le statut</h2>'
+                + '<div class="form-group"><label>Nouveau statut</label><select id="s_status"><option value="SUBMITTED">Soumise</option><option value="UNDER_REVIEW">En analyse</option><option value="APPROVED">Approuvée</option><option value="DISBURSED">Décaissée</option><option value="REJECTED">Rejetée</option></select></div>'
+                + '<div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="updateCreditStatus(' + id + ')">Confirmer</button></div>');
+        }
+
+        async function updateCreditStatus(id) {
+            var status = document.getElementById('s_status').value;
+            var res = await api('/credits/requests/' + id + '/update_status/', { method: 'POST', body: JSON.stringify({ status: status }) });
+            if (res.ok) { closeModal(); showToast('Statut mis à jour !'); renderCredits(); }
+            else { var err = await res.json(); showToast(err.detail || 'Erreur', 'error'); }
+        }
+
+        /* ===== REPAYMENTS ===== */
+        async function renderRepayments() {
+            document.getElementById('content').innerHTML = '<div class="loading">Chargement...</div>';
+            document.getElementById('pageActions').innerHTML = (user.role !== 'CLIENT') ? '<button class="btn btn-primary" onclick="showPaymentForm()">+ Enregistrer paiement</button>' : '';
+            var url = '/repayments/payments/';
+            if (user.role === 'CLIENT') url += '?client=' + user.id;
+            var res = await api(url);
+            if (!res.ok) { document.getElementById('content').innerHTML = '<div class="empty-state">Erreur</div>'; return; }
+            var data = await res.json();
+            var list = data.results || data;
+            var html = '<div class="card"><h3>Historique des paiements</h3>';
+            if (!list || list.length === 0) { html += '<div class="empty-state">Aucun paiement enregistré</div>'; }
+            else {
+                html += '<div class="table-container"><table><tr><th>ID</th><th>Crédit</th><th>Montant</th><th>Date</th><th>Méthode</th><th>Agent</th></tr>';
+                for (var i = 0; i < list.length; i++) {
+                    var p = list[i];
+                    html += '<tr><td>#' + p.id + '</td><td>#' + p.credit_request + '</td><td>' + formatCurrency(p.amount) + '</td><td>' + formatDate(p.payment_date) + '</td><td>' + esc(p.payment_method || '-') + '</td><td>' + esc(p.agent_name || '-') + '</td></tr>';
+                }
+                html += '</table></div>';
+            }
+            html += '</div>';
+            html += '<div class="card"><h3>Mes échéances</h3><div id="schedulesContainer"><div class="loading">Chargement...</div></div></div>';
+            document.getElementById('content').innerHTML = html;
+            loadSchedules();
+        }
+
+        async function loadSchedules() {
+            var url = '/repayments/schedules/';
+            if (user.role === 'CLIENT') url += '?client=' + user.id;
+            var res = await api(url);
+            if (!res.ok) return;
+            var data = await res.json();
+            var list = data.results || data;
+            var el = document.getElementById('schedulesContainer');
+            if (!list || list.length === 0) { el.innerHTML = '<div class="empty-state">Aucune échéance</div>'; return; }
+            var html = '<div class="table-container"><table><tr><th>#</th><th>Crédit</th><th>Échéance</th><th>Date</th><th>Principal</th><th>Intérêts</th><th>Total</th><th>Statut</th></tr>';
+            for (var i = 0; i < list.length; i++) {
+                var s = list[i];
+                html += '<tr><td>' + s.installment_number + '</td><td>#' + s.credit_request + '</td><td>' + s.installment_number + '</td><td>' + formatDate(s.due_date) + '</td><td>' + formatCurrency(s.principal_amount) + '</td><td>' + formatCurrency(s.interest_amount) + '</td><td>' + formatCurrency(s.total_amount) + '</td>'
+                    + '<td><span class="badge badge-' + (s.is_paid ? 'PAID' : (new Date(s.due_date) < new Date() ? 'OVERDUE' : 'PENDING')) + '">' + (s.is_paid ? 'Payée' : (new Date(s.due_date) < new Date() ? 'En retard' : 'En attente')) + '</span></td></tr>';
+            }
+            html += '</table></div>';
+            el.innerHTML = html;
+        }
+
+        function showPaymentForm() {
+            showModal('<h2>Enregistrer un paiement</h2>'
+                + '<div class="form-group"><label>ID du crédit</label><input type="number" id="p_credit" placeholder="Numéro du crédit"></div>'
+                + '<div class="form-group"><label>Montant (FCFA)</label><input type="number" id="p_amount" placeholder="Montant payé"></div>'
+                + '<div class="form-group"><label>Méthode de paiement</label><select id="p_method"><option value="Orange Money">Orange Money</option><option value="Wave">Wave</option><option value="MTN MoMo">MTN MoMo</option><option value="Espèces">Espèces</option></select></div>'
+                + '<div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="submitPayment()">Enregistrer</button></div>');
+        }
+
+        async function submitPayment() {
+            var data = { credit_request: parseInt(document.getElementById('p_credit').value), amount: document.getElementById('p_amount').value, payment_method: document.getElementById('p_method').value };
+            var res = await api('/repayments/payments/', { method: 'POST', body: JSON.stringify(data) });
+            if (res.ok) { closeModal(); showToast('Paiement enregistré !'); renderRepayments(); }
+            else { var err = await res.json(); showToast(Object.values(err).join(', '), 'error'); }
+        }
+
+        /* ===== INSURANCE ===== */
+        async function renderInsurance() {
+            document.getElementById('content').innerHTML = '<div class="loading">Chargement...</div>';
+            var html = '<div class="card"><h3>Catalogue des assurances</h3><div id="productsContainer"><div class="loading">Chargement...</div></div></div>';
+            html += '<div class="card"><h3>Mes souscriptions</h3><div id="subscriptionsContainer"><div class="loading">Chargement...</div></div></div>';
+            document.getElementById('content').innerHTML = html;
+            loadProducts();
+            loadSubscriptions();
+        }
+
+        async function loadProducts() {
+            var res = await api('/insurance/products/');
+            if (!res.ok) { document.getElementById('productsContainer').innerHTML = '<div class="empty-state">Erreur</div>'; return; }
+            var data = await res.json();
+            var list = data.results || data;
+            var el = document.getElementById('productsContainer');
+            if (!list || list.length === 0) { el.innerHTML = '<div class="empty-state">Aucun produit disponible</div>'; return; }
+            var html = '<div class="table-container"><table><tr><th>Nom</th><th>Description</th><th>Prime mensuelle</th><th>Couverture</th><th></th></tr>';
+            for (var i = 0; i < list.length; i++) {
+                var p = list[i];
+                html += '<tr><td><strong>' + esc(p.name) + '</strong></td><td>' + esc(p.description) + '</td><td>' + formatCurrency(p.monthly_premium) + '</td><td>' + formatCurrency(p.coverage_amount) + '</td>'
+                    + '<td><button class="btn btn-sm btn-primary" onclick="subscribeProduct(' + p.id + ')">Souscrire</button></td></tr>';
+            }
+            html += '</table></div>';
+            el.innerHTML = html;
+        }
+
+        async function loadSubscriptions() {
+            var res = await api('/insurance/subscriptions/');
+            if (!res.ok) { document.getElementById('subscriptionsContainer').innerHTML = '<div class="empty-state">Erreur</div>'; return; }
+            var data = await res.json();
+            var list = data.results || data;
+            var el = document.getElementById('subscriptionsContainer');
+            if (!list || list.length === 0) { el.innerHTML = '<div class="empty-state">Aucune souscription</div>'; return; }
+            var html = '<div class="table-container"><table><tr><th>Produit</th><th>Statut</th><th>Début</th><th>Fin</th><th>Jours restants</th></tr>';
+            for (var i = 0; i < list.length; i++) {
+                var s = list[i];
+                var remaining = s.end_date ? Math.ceil((new Date(s.end_date) - new Date()) / (1000 * 60 * 60 * 24)) : '-';
+                var status = s.is_active ? 'ACTIVE' : 'EXPIRED';
+                if (s.is_active && remaining <= 15) status = 'ACTIVE';
+                html += '<tr><td>' + esc(s.product_name || '-') + '</td><td><span class="badge badge-' + status + '">' + (s.is_active ? 'Active' : 'Expirée') + '</span></td>'
+                    + '<td>' + formatDate(s.created_at || s.start_date) + '</td><td>' + formatDate(s.end_date) + '</td><td>' + (remaining > 0 ? remaining + ' jours' : 'Expirée') + '</td></tr>';
+            }
+            html += '</table></div>';
+            el.innerHTML = html;
+        }
+
+        async function subscribeProduct(productId) {
+            var res = await api('/insurance/subscriptions/', { method: 'POST', body: JSON.stringify({ product: productId }) });
+            if (res.ok) { showToast('Souscription réussie !'); loadSubscriptions(); }
+            else { var err = await res.json(); showToast(Object.values(err).join(', '), 'error'); }
+        }
+
+        /* ===== NOTIFICATIONS ===== */
+        async function renderNotifications() {
+            document.getElementById('content').innerHTML = '<div class="loading">Chargement...</div>';
+            var res = await api('/notifications/');
+            if (!res.ok) { document.getElementById('content').innerHTML = '<div class="empty-state">Erreur</div>'; return; }
+            var data = await res.json();
+            var list = data.results || data.notifications || data;
+            if (!list || list.length === 0) { document.getElementById('content').innerHTML = '<div class="empty-state">Aucune notification</div>'; return; }
+            var html = '';
+            for (var i = 0; i < list.length; i++) {
+                var n = list[i];
+                html += '<div class="card" style="cursor:pointer;' + (n.is_read ? '' : 'border-left:3px solid #1a237e;') + '" onclick="markNotifRead(' + n.id + ')">'
+                    + '<div style="display:flex;justify-content:space-between;align-items:center;">'
+                    + '<h3>' + esc(n.title) + '</h3>'
+                    + '<span style="font-size:12px;color:#999;">' + formatDate(n.created_at) + '</span>'
+                    + '</div>'
+                    + '<p style="color:#666;font-size:14px;">' + esc(n.message) + '</p>'
+                    + '<span class="badge badge-info">' + esc(n.type || 'INFO') + '</span>'
+                    + (n.is_read ? '' : ' <span class="badge badge-info" style="background:#1a237e;color:#fff;">Nouveau</span>')
+                    + '</div>';
+            }
+            document.getElementById('content').innerHTML = html;
+        }
+
+        async function markNotifRead(id) {
+            await api('/notifications/' + id + '/read/', { method: 'POST' });
+            renderNotifications();
+            loadNotifCount();
+        }
+
+        /* ===== PROFILE ===== */
+        async function renderProfile() {
+            var u = user;
+            var html = '<div class="card"><h3>Mon profil</h3>'
+                + '<div class="detail-grid">'
+                + '<div class="detail-item"><div class="label">Nom d\'utilisateur</div><div class="value">' + esc(u.username) + '</div></div>'
+                + '<div class="detail-item"><div class="label">Rôle</div><div class="value"><span class="badge badge-info">' + getStatusLabel(u.role) + '</span></div></div>'
+                + '<div class="detail-item"><div class="label">Prénom</div><div class="value">' + esc(u.first_name || '-') + '</div></div>'
+                + '<div class="detail-item"><div class="label">Nom</div><div class="value">' + esc(u.last_name || '-') + '</div></div>'
+                + '<div class="detail-item"><div class="label">Email</div><div class="value">' + esc(u.email || '-') + '</div></div>'
+                + '<div class="detail-item"><div class="label">Téléphone</div><div class="value">' + esc(u.phone || '-') + '</div></div>'
+                + '<div class="detail-item"><div class="label">Région</div><div class="value">' + esc(u.region || '-') + '</div></div>'
+                + '<div class="detail-item"><div class="label">Membre depuis</div><div class="value">' + formatDate(u.date_joined) + '</div></div>'
+                + '</div>'
+                + '<button class="btn btn-primary" style="margin-top:16px;" onclick="showEditProfile()">Modifier mon profil</button>'
+                + '</div>';
+            document.getElementById('content').innerHTML = html;
+        }
+
+        function showEditProfile() {
+            showModal('<h2>Modifier mon profil</h2>'
+                + '<div class="form-row"><div class="form-group"><label>Prénom</label><input id="e_first" value="' + esc(user.first_name || '') + '"></div>'
+                + '<div class="form-group"><label>Nom</label><input id="e_last" value="' + esc(user.last_name || '') + '"></div></div>'
+                + '<div class="form-group"><label>Email</label><input type="email" id="e_email" value="' + esc(user.email || '') + '"></div>'
+                + '<div class="form-group"><label>Téléphone</label><input id="e_phone" value="' + esc(user.phone || '') + '"></div>'
+                + '<div class="form-group"><label>Région</label><input id="e_region" value="' + esc(user.region || '') + '"></div>'
+                + '<div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveProfile()">Enregistrer</button></div>');
+        }
+
+        async function saveProfile() {
+            var data = { first_name: document.getElementById('e_first').value, last_name: document.getElementById('e_last').value, email: document.getElementById('e_email').value, phone: document.getElementById('e_phone').value, region: document.getElementById('e_region').value };
+            var res = await api('/auth/profile/', { method: 'PATCH', body: JSON.stringify(data) });
+            if (res.ok) { closeModal(); showToast('Profil mis à jour !'); loadUser(); }
+            else { var err = await res.json(); showToast(Object.values(err).join(', '), 'error'); }
+        }
+
+        /* ===== INIT ===== */
+        (function() {
+            if (!t()) { showLogin(); return; }
+            loadUser();
+        })();
+    </script>
+</body>
+</html>

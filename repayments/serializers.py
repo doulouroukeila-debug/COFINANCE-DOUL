@@ -27,3 +27,4 @@ class PaymentCreateSerializer(serializers.ModelSerializer):
             "credit_request", "amount", "payment_date",
             "payment_method", "reference",
         ]
+        extra_kwargs = {"payment_date": {"required": False}}
